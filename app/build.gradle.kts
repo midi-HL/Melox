@@ -97,7 +97,7 @@ android {
         versionName = appVersionName
 
         ndk {
-            abiFilters += setOf("arm64-v8a")
+            abiFilters += setOf("armeabi-v7a")
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

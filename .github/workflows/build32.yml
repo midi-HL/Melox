@@ -1,0 +1,25 @@
+name: build32
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - name: SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1" "cmake;4.1.2" || $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "ndk;30.0.16248370" "cmake;3.22.1"
+      - name: taglib 32
+        run: |
+          sed -i 's/arm64-v8a/armeabi-v7a/g' third_party/taglib/rebuild.sh
+          ANDROID_HOME=$ANDROID_HOME bash third_party/taglib/rebuild.sh || true
+          unzip -l third_party/taglib/taglib-scan.aar | grep jni
+      - name: strip ffmpeg native
+        run: |
+          cd app/libs && unzip -q media3-decoder-ffmpeg-1.12.0-rc01-ffmpeg9.1-arm64-v8a.aar -d ff && rm -rf ff/jni && (cd ff && zip -qr ../ff.aar .) && mv ff.aar media3-decoder-ffmpeg-1.12.0-rc01-ffmpeg9.1-arm64-v8a.aar
+      - name: build
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with: {name: melox32, path: app/build/outputs/apk/debug/*.apk}
